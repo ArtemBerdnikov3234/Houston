@@ -426,18 +426,37 @@ uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 streamlit run src/ui/app.py
 ```
 
-Для Community Cloud подключите репозиторий `ArtemBerdnikov3234/Houston`, ветку
-`streamlit-cloud` и файл приложения `src/ui/app.py`. В настройках приложения
-добавьте в **Secrets** публичный адрес API:
+#### Qdrant Cloud и API на Render
+
+1. Создайте бесплатный кластер Qdrant Cloud и сохраните его URL и API key.
+2. В Render выберите **New → Blueprint**, подключите репозиторий
+   `ArtemBerdnikov3234/Houston` и ветку `streamlit-cloud`. Blueprint `render.yaml`
+   создаст API на бесплатном плане. Задайте для сервиса `QDRANT_URL`,
+   `QDRANT_API_KEY` и `LLM_API_KEY` (текущий Groq key). `API_ACCESS_TOKEN`
+   генерируется Render автоматически.
+3. Один раз проиндексируйте данные в созданном Qdrant Cloud, запустив из корня
+   проекта с `QDRANT_URL` и `QDRANT_API_KEY`, указывающими на облачный кластер:
+
+   ```bash
+   python -m src.retrieval.index_qdrant
+   ```
+
+#### Streamlit Community Cloud
+
+Создайте приложение из репозитория `ArtemBerdnikov3234/Houston`, ветки
+`streamlit-cloud`, выбрав файл `src/ui/app.py`. В настройках приложения в
+**Secrets** задайте URL API Render и скопированный из Render `API_ACCESS_TOKEN`:
 
 ```toml
-API_URL = "https://<публичный-адрес-API>"
+API_URL = "https://<имя-сервиса>.onrender.com"
+API_ACCESS_TOKEN = "<значение API_ACCESS_TOKEN из Render>"
 ```
 
-Community Cloud запускает только интерфейс. FastAPI и Qdrant нужно разместить
-отдельно и сделать API доступным извне. На backend-хостинге задайте `QDRANT_URL`
-и `LLM_API_KEY` (или `GROQ_API_KEY`). Не помещайте ключ LLM в Streamlit Secrets
-или Git: эти секреты нужны backend-сервису.
+Не помещайте LLM key в Streamlit Secrets или Git: он нужен только API-сервису.
+Бесплатный Render может засыпать после простоя и имеет ограниченную память;
+Blueprint отключает реранкер, чтобы снизить потребление. Бесплатный тариф
+предназначен для тестов, поэтому холодный старт может быть долгим или упереться
+в лимит памяти. Платный план не включается автоматически.
 
 ### Использование в коде
 ```python

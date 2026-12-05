@@ -10,10 +10,12 @@
 """
 
 import logging
+import hmac
+import os
 from contextlib import asynccontextmanager
 from typing import List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from src.api import pipeline
@@ -64,6 +66,15 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Houston RAG API", version="0.1.0", lifespan=lifespan)
 
 
+def require_api_access(authorization: Optional[str] = Header(default=None)) -> None:
+    expected = os.getenv("API_ACCESS_TOKEN")
+    if not expected:
+        return
+    scheme, separator, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not separator or not hmac.compare_digest(token, expected):
+        raise HTTPException(status_code=401, detail="Missing or invalid API access token")
+
+
 @app.get("/health")
 def health() -> dict:
     from src.retrieval.qdrant_store import COLLECTION, get_client
@@ -82,7 +93,7 @@ def health() -> dict:
     }
 
 
-@app.post("/ask", response_model=AskResponse)
+@app.post("/ask", response_model=AskResponse, dependencies=[Depends(require_api_access)])
 def ask(req: AskRequest) -> dict:
     filters = req.filters.model_dump(exclude_none=True) if req.filters else None
     try:

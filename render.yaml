@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: houston-api
+    runtime: docker
+    branch: streamlit-cloud
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: API_ACCESS_TOKEN
+        generateValue: true
+      - key: HOUSTON_USE_RERANKER
+        value: "false"

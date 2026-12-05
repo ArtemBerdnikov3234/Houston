@@ -75,7 +75,7 @@ def point_id(chunk_id: str) -> str:
 
 
 def get_client() -> QdrantClient:
-    return QdrantClient(url=QDRANT_URL, timeout=60)
+    return QdrantClient(url=QDRANT_URL, api_key=os.getenv("QDRANT_API_KEY") or None, timeout=60)
 
 
 def create_collection(client: QdrantClient, recreate: bool = False) -> None:

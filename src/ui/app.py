@@ -5,26 +5,34 @@
 """
 
 import os
+from typing import Optional
 
 import requests
 import streamlit as st
 
-def configured_api_url() -> str:
-    api_url = os.getenv("API_URL")
-    if api_url:
-        return api_url.rstrip("/")
 
-    try:
-        api_url = st.secrets["API_URL"]
-    except (FileNotFoundError, KeyError):
-        return "http://localhost:8000"
-
-    if not isinstance(api_url, str) or not api_url.strip():
-        raise ValueError("API_URL must be a non-empty URL")
-    return api_url.rstrip("/")
+def configured_value(name: str, default: Optional[str] = None) -> Optional[str]:
+    value = os.getenv(name)
+    if not value:
+        try:
+            value = st.secrets[name]
+        except (FileNotFoundError, KeyError):
+            return default
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be a non-empty string")
+    return value
 
 
-API_URL = configured_api_url()
+API_URL = (configured_value("API_URL", "http://localhost:8000") or "").rstrip("/")
+API_ACCESS_TOKEN = configured_value("API_ACCESS_TOKEN")
+
+
+def api_headers() -> dict:
+    if API_ACCESS_TOKEN:
+        return {"Authorization": f"Bearer {API_ACCESS_TOKEN}"}
+    return {}
+
+
 CENTERS = ["Все центры", "KSC", "JPL", "JSC", "HQ", "MSFC", "GSFC", "ARC", "GRC", "LARC"]
 EXAMPLES = [
     "What caused the failure of the analog hydraulic pressure gauge at the LETF Pump House?",
@@ -46,7 +54,12 @@ def api_health() -> dict:
 
 def ask_api(question: str, k: int, center: str) -> dict:
     filters = {} if center == CENTERS[0] else {"org_code": center}
-    r = requests.post(f"{API_URL}/ask", json={"question": question, "k": k, "filters": filters}, timeout=180)
+    r = requests.post(
+        f"{API_URL}/ask",
+        json={"question": question, "k": k, "filters": filters},
+        headers=api_headers(),
+        timeout=180,
+    )
     r.raise_for_status()
     return r.json()
 

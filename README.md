@@ -436,10 +436,17 @@ streamlit run src/ui/app.py
    генерируется Render автоматически. Для Render Free Blueprint использует
    `BAAI/bge-small-en-v1.5` (384 измерения), чтобы уменьшить расход памяти;
    локальная конфигурация по умолчанию остаётся на `BAAI/bge-base-en-v1.5`.
-3. Один раз проиндексируйте данные в созданном Qdrant Cloud. Для команды из корня
-   проекта задайте `QDRANT_URL` и `QDRANT_API_KEY` облачного кластера, а также
-   `QDRANT_DENSE_MODEL=BAAI/bge-small-en-v1.5` и `QDRANT_DENSE_DIM=384`, чтобы
-   модель и размерность совпадали с API:
+3. Один раз проиндексируйте данные в созданном Qdrant Cloud. Для индексации без
+   локального запуска добавьте в **GitHub → Settings → Secrets and variables →
+   Actions** репозитория секреты `QDRANT_URL` и `QDRANT_API_KEY`, затем запустите
+   workflow **Actions → Index NASA LLIS in Qdrant → Run workflow** на ветке
+   `streamlit-cloud`. Он использует ту же компактную модель, что и Render API
+   (`BAAI/bge-small-en-v1.5`, 384 измерения). Повторный запуск обновляет чанки с
+   теми же ID, не создавая дубликаты.
+
+   Для локального запуска из корня проекта задайте `QDRANT_URL`,
+   `QDRANT_API_KEY`, `QDRANT_DENSE_MODEL=BAAI/bge-small-en-v1.5` и
+   `QDRANT_DENSE_DIM=384`, чтобы модель и размерность совпадали с API:
 
    ```bash
    python -m src.retrieval.index_qdrant

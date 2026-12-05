@@ -8,7 +8,7 @@ from src.retrieval import qdrant_store
 class QdrantCloudTests(unittest.TestCase):
     def test_qdrant_client_receives_cloud_api_key(self):
         with (
-            patch.dict(os.environ, {"QDRANT_API_KEY": "test-key"}),
+            patch.dict(os.environ, {"QDRANT_API_KEY": " \ttest-key \r\n"}),
             patch("src.retrieval.qdrant_store.QdrantClient") as client,
         ):
             qdrant_store.get_client()
@@ -16,6 +16,19 @@ class QdrantCloudTests(unittest.TestCase):
         client.assert_called_once_with(
             url=qdrant_store.QDRANT_URL,
             api_key="test-key",
+            timeout=60,
+        )
+
+    def test_qdrant_client_ignores_whitespace_only_api_key(self):
+        with (
+            patch.dict(os.environ, {"QDRANT_API_KEY": " \t\r\n"}),
+            patch("src.retrieval.qdrant_store.QdrantClient") as client,
+        ):
+            qdrant_store.get_client()
+
+        client.assert_called_once_with(
+            url=qdrant_store.QDRANT_URL,
+            api_key=None,
             timeout=60,
         )
 

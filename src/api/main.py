@@ -54,10 +54,10 @@ class AskResponse(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Прогрев: модели эмбеддингов загружаются один раз при старте, а не на первом запросе.
+    # Не загружаем fallback-хранилище поверх RAG: оба используют отдельные модели эмбеддингов.
     try:
-        pipeline.get_store()
-        pipeline.get_chain()
+        if pipeline.get_chain() is None:
+            pipeline.get_store()
     except Exception as exc:  # Qdrant может подняться позже API: не падаем, /health покажет проблему
         log.warning("Прогрев не удался: %s", exc)
     yield

@@ -1,12 +1,40 @@
+import asyncio
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from src.api import main as api_main
 from src.api import pipeline
 from src.rag.chain import HoustonRAG
 
 
 class ApiPipelineTests(unittest.TestCase):
+    def test_lifespan_avoids_duplicate_models_when_rag_chain_is_available(self):
+        async def run_lifespan():
+            async with api_main.lifespan(api_main.app):
+                pass
+
+        with (
+            patch("src.api.main.pipeline.get_chain", return_value=object()),
+            patch("src.api.main.pipeline.get_store") as get_store,
+        ):
+            asyncio.run(run_lifespan())
+
+        get_store.assert_not_called()
+
+    def test_lifespan_loads_fallback_store_without_rag_chain(self):
+        async def run_lifespan():
+            async with api_main.lifespan(api_main.app):
+                pass
+
+        with (
+            patch("src.api.main.pipeline.get_chain", return_value=None),
+            patch("src.api.main.pipeline.get_store") as get_store,
+        ):
+            asyncio.run(run_lifespan())
+
+        get_store.assert_called_once_with()
+
     def test_ask_passes_filters_and_returns_rag_contexts(self):
         contexts = [{"text": "lesson text", "title": "Lesson"}]
         result = SimpleNamespace(

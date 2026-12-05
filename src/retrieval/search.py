@@ -114,7 +114,9 @@ class Searcher:
             from src.retrieval.qdrant_store import CACHE_DIR, SPARSE_MODEL, BGEEmbeddings, get_client
             client = client or get_client()
             embedding = embedding or BGEEmbeddings()
-            sparse_embedding = sparse_embedding or FastEmbedSparse(model_name=SPARSE_MODEL, cache_dir=CACHE_DIR)
+            sparse_embedding = sparse_embedding or FastEmbedSparse(
+                model_name=SPARSE_MODEL, cache_dir=CACHE_DIR, threads=1
+            )
         self.client = client
         self.embedding = embedding
         self.sparse_embedding = sparse_embedding

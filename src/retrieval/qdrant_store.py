@@ -1,7 +1,7 @@
 """Общая конфигурация векторного хранилища Qdrant для проекта Houston (LangChain + FastEmbed).
 
 Коллекция хранит для каждого чанка два вектора:
-- "dense"  — семантический эмбеддинг BAAI/bge-base-en-v1.5 (768 dim, cosine);
+- "dense"  — семантический эмбеддинг из QDRANT_DENSE_MODEL (768 dim по умолчанию, cosine);
 - "sparse" — BM25 (Qdrant/bm25, IDF считается на стороне Qdrant) для точных терминов,
              аббревиатур и номеров стандартов.
 Гибридный поиск объединяет обе выдачи через Reciprocal Rank Fusion (RRF).
@@ -27,9 +27,9 @@ from src.settings import CACHE_DIR as PROJECT_CACHE_DIR
 # ==================== КОНФИГУРАЦИЯ ====================
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
 COLLECTION = os.getenv("QDRANT_COLLECTION", "nasa_llis")
-DENSE_MODEL = "BAAI/bge-base-en-v1.5"
+DENSE_MODEL = os.getenv("QDRANT_DENSE_MODEL", "BAAI/bge-base-en-v1.5")
 SPARSE_MODEL = "Qdrant/bm25"
-DENSE_DIM = 768
+DENSE_DIM = int(os.getenv("QDRANT_DENSE_DIM", "768"))
 DENSE_NAME = "dense"
 # Модели FastEmbed кэшируются в проекте, а не во временной папке ОС
 CACHE_DIR = os.getenv("FASTEMBED_CACHE_PATH", str(PROJECT_CACHE_DIR))
@@ -56,7 +56,7 @@ PAYLOAD_INDEXES = {
 
 
 class BGEEmbeddings(Embeddings):
-    """LangChain-обертка над FastEmbed (ONNX, CPU) для BAAI/bge-base-en-v1.5."""
+    """LangChain-обертка над FastEmbed (ONNX, CPU) для настроенной dense-модели."""
 
     def __init__(self, model_name: str = DENSE_MODEL, batch_size: int = 32):
         self.model = TextEmbedding(model_name=model_name, cache_dir=CACHE_DIR, threads=1)

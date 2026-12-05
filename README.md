@@ -433,9 +433,13 @@ streamlit run src/ui/app.py
    `ArtemBerdnikov3234/Houston` и ветку `streamlit-cloud`. Blueprint `render.yaml`
    создаст API на бесплатном плане. Задайте для сервиса `QDRANT_URL`,
    `QDRANT_API_KEY` и `LLM_API_KEY` (текущий Groq key). `API_ACCESS_TOKEN`
-   генерируется Render автоматически.
-3. Один раз проиндексируйте данные в созданном Qdrant Cloud, запустив из корня
-   проекта с `QDRANT_URL` и `QDRANT_API_KEY`, указывающими на облачный кластер:
+   генерируется Render автоматически. Для Render Free Blueprint использует
+   `BAAI/bge-small-en-v1.5` (384 измерения), чтобы уменьшить расход памяти;
+   локальная конфигурация по умолчанию остаётся на `BAAI/bge-base-en-v1.5`.
+3. Один раз проиндексируйте данные в созданном Qdrant Cloud. Для команды из корня
+   проекта задайте `QDRANT_URL` и `QDRANT_API_KEY` облачного кластера, а также
+   `QDRANT_DENSE_MODEL=BAAI/bge-small-en-v1.5` и `QDRANT_DENSE_DIM=384`, чтобы
+   модель и размерность совпадали с API:
 
    ```bash
    python -m src.retrieval.index_qdrant

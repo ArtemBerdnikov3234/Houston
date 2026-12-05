@@ -37,6 +37,7 @@ venv.bak/
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 
 # IDEs and Editors
 .idea/

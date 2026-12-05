@@ -12,7 +12,7 @@ process_answer():
 """
 
 import re
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -53,6 +53,7 @@ class RAGResponse(BaseModel):
     usage: Dict[str, int] = Field(default_factory=dict)
     timings_ms: Dict[str, float] = Field(default_factory=dict)
     context_text: str = Field(default="", exclude=True)            # текст контекста (для Ragas и отладки)
+    context_documents: List[Dict[str, Any]] = Field(default_factory=list, exclude=True)
 
     @property
     def cited_ids(self) -> List[str]:

@@ -115,10 +115,22 @@ class HoustonRAG:
         checked = process_answer(x["raw_answer"], x["documents"])
         timings = {"condense_ms": x["condense"]["condense_ms"], **x["retrieval_timings"], "llm_ms": x["llm_ms"]}
         timings["total_ms"] = timings["condense_ms"] + timings["retrieval_ms"] + timings["llm_ms"]
+        context_documents = [
+            {
+                "text": doc.page_content,
+                "lesson_id": str(doc.metadata.get("lesson_id", "")),
+                "title": doc.metadata.get("title"),
+                "org_code": doc.metadata.get("org_code"),
+                "section": ", ".join(doc.metadata.get("matched_sections") or []),
+                "year": doc.metadata.get("year"),
+                "url": doc.metadata.get("url"),
+            }
+            for doc in x["documents"]
+        ]
         return RAGResponse(
             question=x["question"], standalone_question=x["standalone_question"], model=self.model,
             usage=_add_usage(x["condense"]["usage"], x["answer_usage"]), timings_ms=timings,
-            context_text=x["context"], **checked,
+            context_text=x["context"], context_documents=context_documents, **checked,
         )
 
     def _build_chain(self) -> Runnable:

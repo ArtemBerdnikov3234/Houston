@@ -1,25 +1,7 @@
-"""Логика ответа на вопрос.
+"""Подключение REST API к RAG-цепочке Houston и резервному поиску."""
 
-Если в проекте появилась RAG-цепочка (по умолчанию модуль `analytics.rag_chain`, объект `rag_chain`),
-используется она. Пока её нет, API работает в режиме «только поиск»: возвращает найденные чанки
-без сгенерированного ответа.
-
-Контракт цепочки (тот же, что в домашнем задании по Ragas):
-    result = rag_chain.invoke({"question": "..."})
-    result["answer"]    -> сообщение LangChain (с .content) или строка
-    result["contexts"]  -> список найденных чанков (строки или Document)
-    result["sources"]   -> список словарей {"path": ...} или строк
-
-Другой модуль или имя можно задать переменными окружения RAG_CHAIN_MODULE и RAG_CHAIN_ATTR.
-"""
-
-import importlib
-import os
 from functools import lru_cache
 from typing import Optional
-
-CHAIN_MODULE = os.getenv("RAG_CHAIN_MODULE", "analytics.rag_chain")
-CHAIN_ATTR = os.getenv("RAG_CHAIN_ATTR", "rag_chain")
 
 # Поля метаданных, по которым разрешена фильтрация (есть payload-индексы в Qdrant)
 ALLOWED_FILTERS = ("org_code", "program", "year")
@@ -35,15 +17,15 @@ def get_store():
 
 @lru_cache(maxsize=1)
 def get_chain():
-    """RAG-цепочка или None, если модуль цепочки ещё не написан."""
+    """RAG-цепочка или None, если API-ключ LLM не настроен."""
+    from src.rag.llm import MissingAPIKeyError
+
     try:
-        module = importlib.import_module(CHAIN_MODULE)
-    except ModuleNotFoundError as exc:
-        # Нет именно модуля цепочки -> режим «только поиск». Нет чего-то внутри неё -> настоящая ошибка.
-        if exc.name and CHAIN_MODULE.startswith(exc.name):
-            return None
-        raise
-    return getattr(module, CHAIN_ATTR)
+        from src.rag.chain import HoustonRAG
+
+        return HoustonRAG.from_defaults()
+    except MissingAPIKeyError:
+        return None
 
 
 def build_filter(filters: Optional[dict]):
@@ -84,13 +66,13 @@ def ask(question: str, k: int = 4, filters: Optional[dict] = None) -> dict:
     """Ответ на вопрос: {"mode", "answer", "contexts", "sources"}."""
     chain = get_chain()
     if chain is not None:
-        # Цепочка принимает только вопрос: k и фильтры в ней заданы внутри.
-        result = chain.invoke({"question": question})
-        answer = result["answer"]
-        answer = getattr(answer, "content", answer)
-        contexts = [doc_to_context(c) for c in result.get("contexts", []) if c]
-        sources = [s.get("path") if isinstance(s, dict) else s for s in result.get("sources", [])]
-        return {"mode": "rag", "answer": answer, "contexts": contexts, "sources": _unique(sources)}
+        result = chain.ask(question, filters=filters)
+        return {
+            "mode": "rag",
+            "answer": result.answer,
+            "contexts": result.context_documents[:k],
+            "sources": _unique(source.url for source in result.sources),
+        }
 
     docs = get_store().similarity_search(question, k=k, filter=build_filter(filters))
     contexts = [doc_to_context(d) for d in docs]

@@ -1,6 +1,7 @@
 # Сбор и очистка данных
 requests==2.34.2
 beautifulsoup4==4.15.0
+streamlit==1.68.0
 
 # Чанкинг (LangChain)
 langchain-core==1.6.10

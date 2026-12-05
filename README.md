@@ -115,7 +115,7 @@ API NASA LLIS
 
 Такое сочетание уже используется в коде: BGE находит близкие по смыслу фрагменты, BM25 дополняет его точными совпадениями, а Qdrant объединяет результаты. Отдельные модули подготовки и оценки позволяют менять поиск и проверять его на одних и тех же вопросах.
 
-Реранкер (Cross-Encoder `BAAI/bge-reranker-base` через FastEmbed) и конвейер поиска `HoustonRetriever` подключены на этапе Phase 3, генерация ответов (LLM через OpenAI-совместимый API, по умолчанию Groq), история диалога и оценка (собственные метрики + Ragas) — на этапе Phase 4. Пользовательский интерфейс не планируется: работа через CLI `python -m src.rag.ask`. `uv`, Pydantic Settings и Streamlit не используются. Конфигурация читается из переменных окружения; `LLM_*`, `HOUSTON_*` и ключи — также из файла `.env` в корне проекта (шаблон — `.env.example`).
+Реранкер (Cross-Encoder `BAAI/bge-reranker-base` через FastEmbed) и конвейер поиска `HoustonRetriever` подключены на этапе Phase 3, генерация ответов (LLM через OpenAI-совместимый API, по умолчанию Groq), история диалога и оценка (собственные метрики + Ragas) — на этапе Phase 4. Для запросов доступны CLI `python -m src.rag.ask` и веб-интерфейс Streamlit `src/ui/app.py`, работающий через FastAPI (`src/api/main.py`). Конфигурация читается из переменных окружения; `LLM_*`, `HOUSTON_*` и ключи — также из файла `.env` в корне проекта (шаблон — `.env.example`).
 
 В проекте используется Python-конвейер подготовки данных и гибридного поиска: NASA LLIS → очистка → чанки → эмбеддинги → Qdrant → оценка найденных фрагментов. Ниже зафиксирован фактически реализованный стек. Версии Python-библиотек указаны по `requirements.txt`, версия сервера — по `infra/docker-compose.yml`.
 
@@ -141,7 +141,7 @@ API NASA LLIS
 
 Такое сочетание уже используется в коде: BGE находит близкие по смыслу фрагменты, BM25 дополняет его точными совпадениями, а Qdrant объединяет результаты. Отдельные модули подготовки и оценки позволяют менять поиск и проверять его на одних и тех же вопросах.
 
-Реранкер (Cross-Encoder `BAAI/bge-reranker-base` через FastEmbed) и конвейер поиска `HoustonRetriever` подключены на этапе Phase 3, генерация ответов (LLM через OpenAI-совместимый API, по умолчанию Groq), история диалога и оценка (собственные метрики + Ragas) — на этапе Phase 4. Пользовательский интерфейс не планируется: работа через CLI `python -m src.rag.ask`. `uv`, Pydantic Settings и Streamlit не используются. Конфигурация читается из переменных окружения; `LLM_*`, `HOUSTON_*` и ключи — также из файла `.env` в корне проекта (шаблон — `.env.example`).
+Реранкер (Cross-Encoder `BAAI/bge-reranker-base` через FastEmbed) и конвейер поиска `HoustonRetriever` подключены на этапе Phase 3, генерация ответов (LLM через OpenAI-совместимый API, по умолчанию Groq), история диалога и оценка (собственные метрики + Ragas) — на этапе Phase 4. Для запросов доступны CLI `python -m src.rag.ask` и веб-интерфейс Streamlit `src/ui/app.py`, работающий через FastAPI (`src/api/main.py`). Конфигурация читается из переменных окружения; `LLM_*`, `HOUSTON_*` и ключи — также из файла `.env` в корне проекта (шаблон — `.env.example`).
 
 ```mermaid
 flowchart TD
@@ -416,6 +416,28 @@ python -m src.rag.ask --chat                                  # диалог: /s
 pip install -r requirements-eval.txt                          # для Ragas
 python -m src.evaluation.eval_rag --limit 10 --ragas
 ```
+
+### Streamlit-интерфейс и Community Cloud
+
+Локально запустите API и интерфейс в отдельных терминалах:
+
+```bash
+uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+streamlit run src/ui/app.py
+```
+
+Для Community Cloud подключите репозиторий `ArtemBerdnikov3234/Houston`, ветку
+`streamlit-cloud` и файл приложения `src/ui/app.py`. В настройках приложения
+добавьте в **Secrets** публичный адрес API:
+
+```toml
+API_URL = "https://<публичный-адрес-API>"
+```
+
+Community Cloud запускает только интерфейс. FastAPI и Qdrant нужно разместить
+отдельно и сделать API доступным извне. На backend-хостинге задайте `QDRANT_URL`
+и `LLM_API_KEY` (или `GROQ_API_KEY`). Не помещайте ключ LLM в Streamlit Secrets
+или Git: эти секреты нужны backend-сервису.
 
 ### Использование в коде
 ```python

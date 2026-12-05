@@ -9,7 +9,22 @@ import os
 import requests
 import streamlit as st
 
-API_URL = os.getenv("API_URL", "http://localhost:8000")
+def configured_api_url() -> str:
+    api_url = os.getenv("API_URL")
+    if api_url:
+        return api_url.rstrip("/")
+
+    try:
+        api_url = st.secrets["API_URL"]
+    except (FileNotFoundError, KeyError):
+        return "http://localhost:8000"
+
+    if not isinstance(api_url, str) or not api_url.strip():
+        raise ValueError("API_URL must be a non-empty URL")
+    return api_url.rstrip("/")
+
+
+API_URL = configured_api_url()
 CENTERS = ["Все центры", "KSC", "JPL", "JSC", "HQ", "MSFC", "GSFC", "ARC", "GRC", "LARC"]
 EXAMPLES = [
     "What caused the failure of the analog hydraulic pressure gauge at the LETF Pump House?",
@@ -60,7 +75,7 @@ if "question" not in st.session_state:
 st.write("Примеры:")
 cols = st.columns(len(EXAMPLES))
 for col, example in zip(cols, EXAMPLES):
-    if col.button(example, use_container_width=True):
+    if col.button(example, width="stretch"):
         st.session_state.question = example
 
 with st.form("ask"):
